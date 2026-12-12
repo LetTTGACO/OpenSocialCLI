@@ -1,78 +1,121 @@
 # OpenSocialCLI
 
-在终端查询抖音和 B 站收藏夹，或持续监听新增收藏，通过 Webhook 把作品链接发送到自己的服务。
+在终端里查看抖音和 B 站的收藏，或订阅一个收藏夹，有新作品时自动把链接发到你自己的服务。
 
-例如，把视频放进「稍后看」收藏夹，监听进程就能把这条视频的链接、标题和作者发送给你的阅读列表服务。首次扫描只登记已有作品，之后才通知新增。同一条订阅会记住已经发现的作品，重启后继续处理。
+比如，你在手机上把一条视频收藏到「稍后看」。电脑上的 OpenSocialCLI 下次扫描时发现这条视频，就会把链接、收藏夹名称和平台提供的标题、作者发给你的阅读列表服务。
 
-## 选择使用方式
+```mermaid
+flowchart LR
+    A["抖音或 B 站收藏夹"] -->|定时扫描| B["OpenSocialCLI"]
+    B -->|发现新作品| C["你的 Webhook 接收端"]
+    B -.->|首次扫描| D["只登记已有作品"]
+```
 
-| 想做什么 | 使用方式 | 准备工作 |
-| --- | --- | --- |
-| 查收藏夹或列出夹内作品 | `user favorites` | 登录自己的抖音或 B 站账号 |
-| 监听自己账号的某个收藏夹 | `account-folder` | 登录或导入账号凭证，取得稳定账号 ID 和收藏夹 ID |
-| 监听 B 站公开收藏夹 | `guest-folder` | 只需要游客可读的收藏夹 ID |
-| 监听抖音公开收藏夹 | `guest-folder` | 导入一份游客凭证，填写公开收藏夹 ID |
-| 监听抖音账号的全部收藏 | `douyin-open-cli` | 在监听设备上单独安装并授权抖音官方 CLI |
+[安装](#安装) · [查看自己的收藏](#查看自己的收藏) · [订阅公开收藏夹](#订阅公开收藏夹) · [完整使用指南](docs/guide.md)
 
-OpenSocialCLI 是独立项目。请仅访问你有权读取的内容，遵守平台规则，合理设置扫描间隔。平台接口或权限变化可能导致读取失败。
+## 安装
 
-## 从源码安装
-
-需要 Node.js 22 或更高版本和 npm。下载源码并解压，或克隆仓库后，在项目根目录执行以下命令。
+需要 [Node.js](https://nodejs.org/) 22 或更高版本和 npm。在终端运行以下命令，从 GitHub 安装当前主线版本。
 
 ```bash
-archive="$(npm pack --silent)"
-npm install --global "./$archive"
+npm install --global https://github.com/LetTTGACO/OpenSocialCLI/archive/refs/heads/main.tar.gz
 opensocial --version
 opensocial --help
 ```
 
-抖音扫码登录和导出游客凭证会启动带图形界面的 Chrome。可用 `OPENSOCIAL_DOUYIN_BROWSER_EXECUTABLE` 指定 Chromium 路径。如果监听设备只能通过 SSH 访问，请在桌面电脑上[导出账号凭证](docs/guide.md#跨设备使用同一账号)或[导出游客凭证](docs/guide.md#按-id-订阅抖音公开收藏夹)，再导入监听设备。B 站扫码和使用已导入凭证的监听进程都可以直接在终端运行。
+安装后使用的命令叫 `opensocial`。只想订阅公开收藏夹，可以[跳过登录](#订阅公开收藏夹)。
 
-## 查询自己的收藏
+## 查看自己的收藏
+
+运行下面的命令，选择抖音或 B 站，用对应的手机 App 扫码。B 站可直接在终端扫码。抖音扫码需要有图形界面的 Chrome。
 
 ```bash
-opensocial auth login --platform bilibili
+opensocial auth login
 opensocial user favorites folders
+```
+
+第二条命令会列出收藏夹的名称和 ID。把下面的「稍后看」换成你的收藏夹全名。
+
+```bash
 opensocial user favorites list --folder-name "稍后看"
 ```
 
-将「稍后看」换成第一条查询返回的完整夹名。同名收藏夹可用 `--folder-id` 指定。登录抖音时将平台换成 `douyin`。有多个账号时，可以通过 `--account` 选择，也可以[设置默认账号](docs/guide.md#登录和选择账号)。
+结果里的 `items` 是作品列表，每条都有作品 ID 和链接。碰到同名收藏夹时，改用 `opensocial user favorites list --folder-id 123456`，把数字换成目标 ID。
+
+还可以[添加多个账号](docs/guide.md#登录和选择账号)、[订阅自己的私密收藏夹](docs/guide.md#同时监听-b-站和抖音)，或[通过抖音官方 CLI 订阅账号的全部收藏](docs/guide.md#用抖音官方-cli-订阅账号的全部收藏)。
 
 ## 订阅公开收藏夹
 
-以 B 站为例，准备一个可以接收 HTTP POST 请求的 Webhook 地址。复制[示例配置](examples/subscriptions.example.json)为 `subscriptions.json`，换成实际的 `folder_id` 和 `webhook.url`。在 B 站公开收藏夹链接中，ID 是 `favlist?fid=` 或 `list/ml` 后的数字。
+以 B 站为例。你需要一个游客可见的公开收藏夹和一个 **Webhook**，也就是能接收 HTTP POST 通知的地址。还没有接收服务，可以先[在本机试收一条通知](docs/guide.md#在本机试收通知)。
+
+### 1. 写一份订阅配置
+
+将下面的内容保存为 `subscriptions.json`。把 `folder_id` 换成收藏夹链接中 `favlist?fid=` 或 `list/ml` 后的数字，保留引号。把 `webhook.url` 换成你的接收地址。
+
+```json
+{
+  "subscriptions": [
+    {
+      "id": "bili-public",
+      "platform": "bilibili",
+      "type": "guest-folder",
+      "folder_id": "123456",
+      "interval_seconds": 300,
+      "webhook": {
+        "url": "https://receiver.example/webhook"
+      }
+    }
+  ]
+}
+```
+
+### 2. 启动监听
+
+在配置文件所在目录运行下面的命令。保持这个终端打开，监听进程会每隔约 5 分钟扫描一次。
 
 ```bash
 opensocial server --config ./subscriptions.json
 ```
 
-保持该进程运行，在同一设备的另一个终端查看状态。
+在同一台设备上另开一个终端，使用同一系统账号查看状态。
 
 ```bash
 opensocial watch status --all-platforms
+```
+
+### 3. 确认收到新作品
+
+**首次扫描只登记已有作品。** 等 `bili-public` 的 `baseline_ready` 变为 `true`。如果是自己的公开收藏夹，可以加一条之前没收藏过的作品。订阅别人的收藏夹时，等对方更新即可。
+
+想立即检查新增内容，可以手动扫描一次。
+
+```bash
 opensocial watch run-now --subscription-id bili-public
 ```
 
-等 `baseline_ready` 变为 `true` 后，向该收藏夹加入一条作品，再执行一次手动扫描。接收端收到 JSON 后返回 HTTP `2xx` 确认。失败重试会沿用同一个 `event_id`，接收端可据此去重。
+接收端收到 [JSON 通知](docs/guide.md#webhook-接收和重试)并返回 HTTP `2xx` 后，状态里的 `last_delivery.status` 会显示 `delivered`。如果没有收到，先检查 `last_scan` 和 `pending_count`，再看[排查步骤](docs/guide.md#查看状态暂停和恢复)。
 
-**订阅抖音公开夹时**，把示例中的 `platform` 改为 `douyin`，替换收藏夹 ID。在装有 Chrome 的电脑上导出游客凭证并导入监听设备。下面的 `watch-host` 代表你自己的 SSH 主机名。两台设备都需安装 OpenSocialCLI。
+按 `Ctrl+C` 停止监听。修改配置后重新启动。用相同的数据目录、订阅 ID 和目标重启时，会沿用之前的进度。
+
+## 订阅抖音公开收藏夹
+
+抖音需要一份游客凭证，无需扫码。把上面示例的 `platform` 改成 `douyin`，将 `id` 改为 `douyin-public`，填入抖音收藏夹 ID 和接收地址。
+
+在装有 Chrome 的电脑上，**完整复制并执行下面的管道命令**。竖线左侧会输出凭证，右侧将它直接导入，避免凭证出现在终端或日志中。
 
 ```bash
-opensocial auth export --guest --platform douyin --output - |
-  ssh watch-host 'opensocial auth import --input -'
+opensocial auth export --guest --platform douyin --output - | opensocial auth import --input -
 ```
 
-在同一台电脑监听时，把管道右侧换成 `opensocial auth import --input -`。同一个数据目录下的抖音游客订阅共用这份会话，进度各自保存。请妥善保管导出内容和订阅配置，避免写入日志或提交到 Git。
+然后启动或重启监听。多条抖音游客订阅共用一份凭证，各自记录进度。看到 `waiting_for_guest` 时，重新导入即可。
 
-## 继续阅读
+如果用另一台机器长期监听，可以在桌面电脑上[导出游客凭证](docs/guide.md#按-id-订阅抖音公开收藏夹)或[导出账号凭证](docs/guide.md#跨设备使用同一账号)，通过 SSH 直接交给监听设备。监听设备无需启动浏览器，交接完成后桌面电脑可以关机。
 
-- [使用指南](docs/guide.md)涵盖账号和游客凭证交接、三种订阅配置、通知格式、重试和故障排查。
-- [领域术语](CONTEXT.md)说明公开 ID、稳定账号 ID 和新增作品的含义。
-- [贡献指南](CONTRIBUTING.md)介绍如何运行测试和提交改动。[安全说明](SECURITY.md)列出敏感数据的处理和报告方式。
+## 使用须知
 
-## 许可证与第三方代码
+- 账号、游客凭证和订阅进度默认保存在 `~/.opensocialcli`。导入、监听和查看状态要使用相同的[数据目录](docs/guide.md#数据目录)。请妥善保管凭证和含授权信息的配置，详见[安全说明](SECURITY.md)。
+- OpenSocialCLI 是独立项目。请只读取你有权访问的内容，遵守平台规则，合理设置扫描间隔。平台接口或可见性变化可能影响读取。
 
-OpenSocialCLI 原创代码采用 [Apache License 2.0](LICENSE)。项目署名见 [NOTICE](NOTICE)。
+[使用指南](docs/guide.md) · [报告问题](https://github.com/LetTTGACO/OpenSocialCLI/issues) · [开发与贡献](CONTRIBUTING.md)
 
-部分抖音辅助代码来自 [DouyinDataReview](https://github.com/ZhangYukwiver/DouyinDataReview)，保留原作者的 MIT 和 Apache-2.0 许可。详见[来源和署名](src/vendor/douyindatareview/NOTICE.txt)以及[许可证原文](src/vendor/douyindatareview/licenses/)。
+原创代码采用 [Apache License 2.0](LICENSE)。部分抖音辅助代码来自 [DouyinDataReview](https://github.com/ZhangYukwiver/DouyinDataReview)，保留原有 MIT 和 Apache-2.0 许可。详见[项目署名](NOTICE)与[第三方声明](src/vendor/douyindatareview/NOTICE.txt)。

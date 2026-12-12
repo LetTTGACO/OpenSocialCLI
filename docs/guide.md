@@ -32,7 +32,7 @@ opensocial user favorites list --folder-id 123456
 opensocial auth logout --account bilibili:12345
 ```
 
-有多个账号时，`auth logout` 会先让你选择要退出的账号，即使已经设置了默认账号。显式传入 `--account` 可以跳过选择，仍需要在终端确认。确认后只删除这台设备上目标账号的凭证。如果退出的是默认账号，也会清除默认值。要恢复，运行 `auth login` 并用原账号扫码。
+有多个账号时，`opensocial auth logout` 会先让你选择要退出的账号，即使已经设置了默认账号。显式传入 `--account` 可以跳过选择，仍需要在终端确认。确认后只删除这台设备上目标账号的凭证。如果退出的是默认账号，也会清除默认值。要恢复，运行 `opensocial auth login` 并用原账号扫码。
 
 也可以按名称直接查询，`--folder-name` 和 `--folder-id` 二选一。
 
@@ -42,8 +42,8 @@ opensocial --account '个人号' user favorites list --folder-name '游戏'
 
 CLI 在所选账号中精确匹配收藏夹名称。只有一个匹配项时，返回的 `folder_id` 和 `items` 与按 ID 查询的格式一致。有多个同名收藏夹时，错误会列出候选 ID，用 `--folder-id` 就能指定其中一个。
 
-- **B 站登录**在终端显示二维码，用 B 站 App 扫码。添加第二个账号时再运行一次 `auth login`，用另一个账号扫码。
-- **抖音登录**时用抖音 App 直接扫终端里的二维码。保持命令运行，二维码过期或进入二次验证时，终端会自动换码。窗口较小时，按提示放大窗口或缩小字号。重定向标准错误时，CLI 会打印二维码图片路径。在 Mac 上执行抖音 `auth login` 会启动本机 Chrome。可用 `OPENSOCIAL_DOUYIN_BROWSER_EXECUTABLE` 指定 Chrome 或 Chromium。已登录后的状态和收藏查询使用 HTTP。
+- **B 站登录**在终端显示二维码，用 B 站 App 扫码。添加第二个账号时再运行一次 `opensocial auth login`，用另一个账号扫码。
+- **抖音登录**时用抖音 App 直接扫终端里的二维码。保持命令运行，二维码过期或进入二次验证时，终端会自动换码。窗口较小时，按提示放大窗口或缩小字号。重定向标准错误时，CLI 会打印二维码图片路径。在 Mac 上执行抖音 `opensocial auth login` 会启动本机 Chrome。可用 `OPENSOCIAL_DOUYIN_BROWSER_EXECUTABLE` 指定 Chrome 或 Chromium。已登录后的状态和收藏查询使用 HTTP。
 - **添加另一个抖音号**时，再运行一次 `opensocial auth login --platform douyin`。Chrome 使用干净的临时浏览器数据，扫码完成或取消后会清理。
 
 ### 脚本调用
@@ -60,9 +60,9 @@ opensocial --account '个人号' --json-errors user favorites folders
 
 | 要做的事 | 抖音 | B 站 |
 | --- | --- | --- |
-| 用 `--account` 指定账号 | `auth list` JSON 的 `accounts[].id` 是抖音号，如 `studio_cat` | 同一字段是 UID |
-| 填写订阅的 `account_id` | `auth status` JSON 的 `account.id` 是稳定数字字符串，如 `"345678"` | 同一字段是 UID 的数字字符串 |
-| 在 `watch status` 里核对账号 | `account_public_id` 显示抖音号，`account_id` 对应订阅绑定 | 两个字段都是 UID |
+| 用 `--account` 指定账号 | `opensocial auth list` JSON 的 `accounts[].id` 是抖音号，如 `studio_cat` | 同一字段是 UID |
+| 填写订阅的 `account_id` | `opensocial auth status` JSON 的 `account.id` 是稳定数字字符串，如 `"345678"` | 同一字段是 UID 的数字字符串 |
+| 在 `opensocial watch status` 里核对账号 | `account_public_id` 显示抖音号，`account_id` 对应订阅绑定 | 两个字段都是 UID |
 
 如果平台没有返回抖音号，终端显示「未取得抖音号」，账号列表 JSON 的公开 ID 为 `null`。仍可按唯一昵称选中该账号。
 
@@ -79,11 +79,11 @@ opensocial --account '个人号' --json-errors user favorites folders
 | `PLATFORM_READ_FAILED` | 平台读取失败 |
 | `UNEXPECTED_ERROR` | 发生了其他执行错误 |
 
-`auth status` 返回所选账号的 `authenticated` 或 `expired`。没有可选账号时提示先登录。
+`opensocial auth status` 在 JSON 输出中用 `authenticated` 或 `expired` 表示所选账号的状态。没有可选账号时提示先登录。
 
 ## 跨设备使用同一账号
 
-在 Mac 扫码，使用当前有效凭证导出 JSON。文件包含可直接登录的凭证，CLI 将导出文件权限设为仅当前用户可读写。
+在桌面电脑上扫码，用当前凭证导出 JSON。下面以 Mac 为例，`studio_cat` 请换成自己的抖音号。文件包含可直接登录的凭证，CLI 将导出文件权限设为仅当前用户可读写。
 
 ```bash
 # Mac
@@ -95,7 +95,7 @@ opensocial auth import --input douyin-session.json
 opensocial auth status --account douyin:studio_cat
 ```
 
-也可以通过标准输入和输出交接，省去中间文件。把下面的 `watch-host` 换成自己的 SSH 主机名。
+也可以通过标准输入和输出交接，省去中间文件。把下面的 `watch-host` 换成自己的 SSH 主机名。两台设备都要安装 OpenSocialCLI。请完整执行管道命令，单独运行导出端会将凭证输出到终端。
 
 ```bash
 opensocial auth export --account douyin:studio_cat --output - |
@@ -110,9 +110,9 @@ opensocial auth export --account douyin:studio_cat --output - |
 
 下面以绑定本机账号的订阅为例。只监听公开收藏夹时，可以直接使用后面的游客订阅示例。
 
-1. 在监听设备上，分别对要监听的账号运行 `auth status --account <昵称或公开 ID>`，记录输出中标明的订阅配置 `account_id`。它是绑定订阅的稳定数字，抖音的展示 ID（可变的抖音号）用于账号选择。
-2. 在监听设备上分别运行 `user favorites folders --account <昵称或公开 ID>`，记录要监听的收藏夹 ID。
-3. 在 Server 那台机器上创建 `subscriptions.json`。每个收藏夹写一条订阅，把示例 ID、地址和接收端令牌换成自己的值。
+1. 在监听设备上，分别对要监听的账号运行 `opensocial auth status --account <昵称或公开 ID>`，记录输出中标明的订阅配置 `account_id`。它是绑定订阅的稳定数字，抖音的展示 ID（可变的抖音号）用于账号选择。
+2. 在监听设备上分别运行 `opensocial user favorites folders --account <昵称或公开 ID>`，记录要监听的收藏夹 ID。
+3. 在监听设备上创建 `subscriptions.json`。每个收藏夹写一条订阅，把示例 ID、地址和接收端令牌换成自己的值。
 
 ```json
 {
@@ -157,8 +157,8 @@ opensocial auth export --account douyin:studio_cat --output - |
 | `platform` | `bilibili` 或 `douyin` |
 | `type` | 必填。`"account-folder"` 表示本机账号收藏夹，`"guest-folder"` 表示以游客身份读取 B 站或抖音公开收藏夹，`"douyin-open-cli"` 表示抖音官方 CLI 全部收藏 |
 | `open_id` | 官方 CLI 订阅的账号标识，从 `douyin-open-cli auth status` 的 `data.open_id` 获取 |
-| `account_id` | 绑定账号的稳定 ID，从该账号的 `auth status` 取得，用引号包住数字。游客订阅省略此项 |
-| `folder_id` | 收藏夹 ID，用引号包住数字。绑定账号时可通过 `user favorites folders` 获取 |
+| `account_id` | 绑定账号的稳定 ID，从该账号的 `opensocial auth status` 取得，用引号包住数字。游客和官方 CLI 订阅省略此项 |
+| `folder_id` | 收藏夹 ID，用引号包住数字。绑定账号时可通过 `opensocial user favorites folders` 获取。官方 CLI 订阅省略此项 |
 | `folder_name` | 可选。平台未返回夹名时，使用这里填写的名称 |
 | `metadata` | 可选的 JSON 对象。每条订阅可以定义自己的字段，支持嵌套对象、数组、字符串、布尔值、数值和 `null`。长数字 ID 建议使用字符串 |
 | `interval_seconds` | 扫描的基准间隔（秒，支持小数）。每轮扫描后在基准值上下 20 秒的有效范围内随机选择下一轮间隔，例如填 `60.5` 时约为 40.5 至 80.5 秒。间隔最短为 0.001 秒 |
@@ -166,7 +166,7 @@ opensocial auth export --account douyin:studio_cat --output - |
 | `webhook.url` | 接收端的完整 HTTP 或 HTTPS 地址，可包含查询参数 |
 | `webhook.headers` | 接收端要求的自定义请求头，按需填写 |
 
-在配置文件所在目录启动常驻进程。可以在同一台设备的另一个终端运行查询。
+在配置文件所在目录启动常驻进程（Server）。后续的凭证导入、状态查询和手动扫描都要使用同一系统账号和相同的 `OPENSOCIAL_HOME`。可以在同一台设备的另一个终端运行查询。
 
 ```bash
 opensocial server --config "$PWD/subscriptions.json"
@@ -191,11 +191,11 @@ opensocial server --config "$PWD/subscriptions.json"
 }
 ```
 
-运行 `watch status --all-platforms` 核对状态。游客订阅显示 `access: "guest"` 和 `account_id: null`。收藏夹无法读取时，`last_scan.reason` 显示平台读取失败原因，订阅保留已有扫描记录。`watch run-now --subscription-id bili-public-folder` 可以立即重扫。
+运行 `opensocial watch status --all-platforms` 核对状态。游客订阅显示 `access: "guest"` 和 `account_id: null`。收藏夹无法读取时，`last_scan.reason` 显示平台读取失败原因，订阅保留已有扫描记录。`opensocial watch run-now --subscription-id bili-public-folder` 可以立即重扫。
 
 ### 按 ID 订阅抖音公开收藏夹
 
-在装有 Chrome 的电脑上运行下面的命令，把 `watch-host` 换成监听设备的 SSH 主机名。CLI 会用空白的临时浏览器会话访问抖音，取得游客凭证后关闭浏览器，无需账号或扫码。导出只写到指定位置。下面的管道把凭证直接交给监听设备，省去中间文件。
+在装有 Chrome 的电脑上运行下面的命令，把 `watch-host` 换成监听设备的 SSH 主机名。CLI 会用空白的临时浏览器会话访问抖音，取得游客凭证后关闭浏览器，无需账号或扫码。导出只写到指定位置。请完整执行下方两行，管道会把凭证直接交给监听设备。单独运行左侧的导出命令会把凭证输出到终端。
 
 ```bash
 opensocial auth export --guest --platform douyin --output - |
@@ -245,19 +245,21 @@ opensocial auth export --guest --platform douyin --output - |
 }
 ```
 
-Server 调用 `douyin-open-cli user favorites`。首次完整读完收藏列表只登记已有作品，之后按时间范围补扫，并按作品 ID 去重。用 `opensocial watch status --all-platforms` 查询状态，用 `watch run-now --subscription-id douyin-all-favorites` 手动扫描。收到授权变更时，核对官方 CLI 当前的 `open_id`。
+Server 调用 `douyin-open-cli user favorites`。首次完整读完收藏列表只登记已有作品，之后按时间范围补扫，并按作品 ID 去重。用 `opensocial watch status --all-platforms` 查询状态，用 `opensocial watch run-now --subscription-id douyin-all-favorites` 手动扫描。
+
+如果状态显示 `waiting_for_account`，以运行监听的系统用户执行 `douyin-open-cli auth status`。核对 `data.open_id` 与配置是否一致，如果 `data.missing_scopes` 列出了 `user.video.engagement.records`，说明缺少收藏读取权限。需要恢复授权时运行 `douyin-open-cli auth login`，使用原账号重新授权。
 
 通知优先使用官方返回的分享链接。只有作品 ID 时，使用 `https://www.douyin.com/video/<作品ID>`。通知用 `folder_id: "all-favorites"` 表示账号级目标，`folder_name` 默认是「全部收藏」，并带 `source: "douyin-open-cli"` 和 `scope: "all_favorites"`。
 
 ## 查看监听日志
 
-前台运行 `opensocial server` 时，终端会显示每次扫描和 webhook 投递。首次扫描报告登记数，之后每轮报告读取数和新增数，包括新增 0 条。投递行包含作品 ID、事件 ID 和结果。遇到临时故障时记录下次重试时间，授权或地址错误时提示需要修正的配置。日志时间统一显示为北京时间（UTC+08:00）。
+前台运行 `opensocial server --config ./subscriptions.json` 时，终端会显示每次扫描和 webhook 投递。首次扫描报告登记数，之后每轮报告读取数和新增数，包括新增 0 条。投递行包含作品 ID、事件 ID 和结果。遇到临时故障时记录下次重试时间，授权或地址错误时提示需要修正的配置。日志时间统一显示为北京时间（UTC+08:00）。
 
 日志写入标准错误。分享日志前，请移除账号、订阅 ID、收藏夹名称和 ID、作品 ID 及事件 ID。
 
 ## 查看状态、暂停和恢复
 
-`watch status` 与收藏查询使用相同的账号选择规则。加 `--all-platforms` 可一次查看全部订阅，包括正在等待账号恢复的订阅。
+`opensocial watch status` 与收藏查询使用相同的账号选择规则。加 `--all-platforms` 可一次查看全部订阅，包括正在等待账号恢复的订阅。
 
 ```bash
 opensocial watch status --account '个人号'
@@ -272,9 +274,9 @@ opensocial watch status --all-platforms
 | `process_status: running` | 本机监听进程正在运行。 |
 | `process_status: stopped` | 本机进程已停止，扫描和投递信息来自上一次运行。 |
 | `process_status: never_started` | 本机还没有监听记录。 |
-| `subscriptions: []` | 核对监听进程加载的配置文件，以及所查账号的 `auth status` 是否与订阅的 `account_id` 匹配 |
+| `subscriptions: []` | 核对监听进程加载的配置文件，以及所查账号的 `opensocial auth status` 是否与订阅的 `account_id` 匹配 |
 | `baselining` 或 `baseline_ready: false` | 等首轮扫描完成，查看 `last_scan` 的时间和结果 |
-| `waiting_for_account` | 在监听设备核对这条订阅绑定的账号，用同一账号重新扫码或导入有效凭证 |
+| `waiting_for_account` | 账号收藏夹请用绑定账号重新扫码或导入凭证。全部收藏订阅请[核对官方 CLI 授权](#用抖音官方-cli-订阅账号的全部收藏) |
 | `waiting_for_guest` | 抖音游客会话缺失或失效。请[导出并导入新的游客会话](#按-id-订阅抖音公开收藏夹) |
 | `running` | 订阅在运行。最近一次扫描或投递是否成功，可以查看 `last_scan` 和 `last_delivery` |
 | `paused` | 配置里是 `"enabled": false`，改成 `true` 后重启可恢复 |
@@ -285,7 +287,7 @@ opensocial watch status --all-platforms
 
 ## 手动扫描一次
 
-在运行监听的设备上，用同一个系统账号和数据目录执行命令。订阅 ID 可从 `watch status --all-platforms` 中的 `id` 取得。
+在运行监听的设备上，用同一个系统账号和数据目录执行命令。订阅 ID 可从 `opensocial watch status --all-platforms` 中的 `id` 取得。
 
 ```bash
 opensocial watch run-now
@@ -294,9 +296,39 @@ opensocial watch run-now --subscription-id "订阅 ID"
 
 命令将请求交给正在运行的监听进程。省略 ID 时触发全部已启用订阅并逐条返回结果。指定 ID 时扫描该订阅。返回 `scheduled` 表示请求已接收，`coalesced` 表示这次请求已并入正在等待或进行的扫描。全部刷新时，`paused` 表示跳过暂停订阅，`waiting_for_account` 表示需要恢复绑定账号，`waiting_for_guest` 表示需要导入抖音游客会话，`unavailable` 表示该请求未收到监听进程的响应。
 
-通过 `watch status --all-platforms` 查看最近扫描和投递结果，监听日志会标记手动扫描。提前完成的手动扫描保留原定时点，跨过定时点时由这一轮一并处理。发现新增作品时沿用订阅的去重记录和 webhook。
+通过 `opensocial watch status --all-platforms` 查看最近扫描和投递结果，监听日志会标记手动扫描。提前完成的手动扫描保留原定时点，跨过定时点时由这一轮一并处理。发现新增作品时沿用订阅的去重记录和 webhook。
 
 监听未运行时需先启动 Server。订阅不存在时请核对 ID，订阅暂停时需启用后重启。指定单条订阅时，若收到 `AUTH_REQUIRED`，按提示恢复绑定账号、官方 CLI 授权或导入新的抖音游客会话。
+
+## 在本机试收通知
+
+如果你还没有 Webhook 服务，可以在运行监听的电脑上另开一个终端，启动临时接收端。下面的命令适用于 macOS 和 Linux，只监听本机。
+
+```bash
+node -e '
+const http = require("node:http")
+http.createServer(async (req, res) => {
+  if (req.method !== "POST" || req.url !== "/webhook") {
+    res.writeHead(404).end()
+    return
+  }
+  let body = ""
+  req.setEncoding("utf8")
+  for await (const part of req) body += part
+  try {
+    const { subscription_id, title, url } = JSON.parse(body)
+    console.log(JSON.stringify({ subscription_id, title, url }))
+    res.writeHead(204).end()
+  } catch {
+    res.writeHead(400).end()
+  }
+}).listen(8787, "127.0.0.1", () => console.log("http://127.0.0.1:8787/webhook"))
+'
+```
+
+保持这个终端打开。将[订阅示例](../README.md#订阅公开收藏夹)里的 `webhook.url` 改成 `http://127.0.0.1:8787/webhook`，启动监听。首轮登记完成后，向自己的目标收藏夹新增一条作品，等待扫描或手动触发。接收端的终端会显示订阅 ID、作品链接和可用的标题。
+
+这条命令只在终端展示结果。测试完毕后，先停止监听或换成正式接收地址并重启监听，再在接收端终端按 `Ctrl+C` 退出。
 
 ## Webhook 接收和重试
 
