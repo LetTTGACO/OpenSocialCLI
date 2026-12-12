@@ -15,7 +15,7 @@ flowchart LR
 
 ## 安装
 
-需要 [Node.js](https://nodejs.org/) 22 或更高版本和 npm。在终端运行以下命令，从 GitHub 安装当前主线版本。
+需要 [Node.js](https://nodejs.org/) **24 或更高版本**和 npm。先运行 `node --version` 查看版本。如果低于 24，请先升级 Node.js，再从 GitHub 安装当前主线版本。
 
 ```bash
 npm install --global https://github.com/LetTTGACO/OpenSocialCLI/archive/refs/heads/main.tar.gz

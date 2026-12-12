@@ -2,7 +2,9 @@
 
 ## 在本地运行
 
-安装 Node.js 22 或更高版本，在源码根目录执行以下命令。
+使用 Node.js 24 或更高版本。Node.js 22 在抖音分页响应中断时可能无法及时取消读取，首发版本从 Node.js 24 开始支持。
+
+在源码根目录运行以下命令。
 
 ```bash
 npm ci --ignore-scripts
@@ -43,7 +45,7 @@ npm install --prefix "$tmp" --ignore-scripts "$tmp/$archive"
 "$tmp/node_modules/.bin/opensocial" --help
 ```
 
-GitHub Actions 在 Ubuntu 上分别使用 Node.js 22 和 24 进行类型检查、回归测试和打包安装验证。
+GitHub Actions 在 Ubuntu 上分别使用 Node.js 24 和 26 进行类型检查、回归测试和打包安装验证。
 
 ## 提交改动
 
