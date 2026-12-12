@@ -1,0 +1,20 @@
+node_modules/
+.DS_Store
+*.tgz
+*.log
+coverage/
+.env
+.env.*
+!.env.example
+
+# Store credentials and local configuration outside the checkout.
+.opensocialcli/
+subscriptions.json
+subscriptions.local.json
+*.session.json
+*-session.json
+*-guest.json
+guest.json
+session.json
+cookies.json
+douyin-qr.png
