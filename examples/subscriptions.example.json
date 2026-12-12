@@ -1,0 +1,14 @@
+{
+  "subscriptions": [
+    {
+      "id": "bili-public",
+      "platform": "bilibili",
+      "type": "guest-folder",
+      "folder_id": "123456",
+      "interval_seconds": 300,
+      "webhook": {
+        "url": "https://receiver.example/webhook"
+      }
+    }
+  ]
+}

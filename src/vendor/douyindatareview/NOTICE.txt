@@ -1,0 +1,8 @@
+These helpers are from the DouyinDataReview collector at commit
+364c0fc3a58cc2c7b3c6f68cd4de1c7b8e919f34.
+
+https://github.com/ZhangYukwiver/DouyinDataReview
+
+nativeSignature.mjs and sm3.mjs retain their upstream Apache-2.0 notices.
+webSign.mjs reproduces signSecsdkUrl from collector/directApi.mjs, licensed
+under the MIT license. The license texts are included in licenses/.

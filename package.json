@@ -1,0 +1,45 @@
+{
+  "name": "opensocialcli",
+  "version": "0.13.0",
+  "description": "Query and watch Douyin and Bilibili favorites from the command line, with webhook notifications.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LetTTGACO/OpenSocialCLI.git"
+  },
+  "homepage": "https://github.com/LetTTGACO/OpenSocialCLI#readme",
+  "bugs": {
+    "url": "https://github.com/LetTTGACO/OpenSocialCLI/issues"
+  },
+  "type": "module",
+  "bin": {
+    "opensocial": "./src/cli.js"
+  },
+  "files": [
+    "src",
+    "NOTICE",
+    "docs/guide.md",
+    "examples/subscriptions.example.json",
+    "CONTEXT.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "playwright-core": "1.62.1",
+    "pngjs": "^7.0.0",
+    "qr": "^0.7.2",
+    "tough-cookie": "6.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/pngjs": "^6.0.5",
+    "typescript": "~5.9.3"
+  }
+}

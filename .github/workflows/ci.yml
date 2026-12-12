@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node.js ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - name: Run tests with local platform fixtures
+        run: |
+          chrome="$(command -v google-chrome)"
+          "$chrome" --version
+          OPENSOCIAL_DOUYIN_BROWSER_EXECUTABLE="$chrome" npm test -- --test-concurrency=2
+      - name: Install and run the packaged CLI
+        run: |
+          archive="$(npm pack --silent)"
+          npm install --prefix "$RUNNER_TEMP/smoke" --ignore-scripts --no-fund --no-audit "./$archive"
+          cli="$RUNNER_TEMP/smoke/node_modules/.bin/opensocial"
+          export OPENSOCIAL_HOME="$RUNNER_TEMP/data"
+          test "$("$cli" --version)" = "$(node -p "require('./package.json').version")"
+          "$cli" --help
+          "$cli" auth list
+          "$cli" watch status --all-platforms
+          cd "$RUNNER_TEMP/smoke/node_modules/opensocialcli"
+          test -s LICENSE && test -s NOTICE
+          test -s src/vendor/douyindatareview/NOTICE.txt
+          node --input-type=module -e "import {readWatchConfig} from './src/watch-config.js'; await readWatchConfig('examples/subscriptions.example.json')"
